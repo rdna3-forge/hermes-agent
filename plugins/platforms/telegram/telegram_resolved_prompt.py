@@ -10,9 +10,27 @@ from __future__ import annotations
 
 import html
 import logging
-from typing import Any
+from typing import Any, Optional
+
+from agent.i18n import t
+from gateway.platforms.base_exec_approval import approval_expired_text
+from gateway.run_turn_runner_approval_settle import answered_text
 
 logger = logging.getLogger(__name__)
+
+_LABEL_KEYS = {"once": "resolved_once", "session": "resolved_session", "always": "resolved_always", "deny": "resolved_deny"}
+
+
+def tap_outcome(choice: str, count: int, user: str, request_id: Optional[str]) -> tuple[str, str]:
+    """``(toast, card text)`` for an approval tap; ``count`` is how many requests it answered. A tap that lost
+    to a typed answer shows that answer."""
+    if count:
+        label = t("platform.telegram.approval." + _LABEL_KEYS.get(choice, "resolved_generic"))
+        return label, t("platform.telegram.approval.resolved_by_user", label=label, user=user)
+    if answered := answered_text(request_id):
+        return answered, answered
+    label = t("platform.telegram.approval.expired")
+    return label, approval_expired_text("platform.telegram.approval.expired_detail", label=label)
 
 
 async def edit_keeping_prompt(adapter: Any, query: Any, decision: str) -> None:
